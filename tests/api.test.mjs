@@ -1,0 +1,17 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {api} from '../backend/api.mjs';
+import {initialPlan} from '../backend/catalog.mjs';
+const call=async(question,extra={})=>{let response=await api(new Request('http://localhost/api/atlas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,...extra})}));assert.equal(response.status,200);return response.json()};
+test('health reports catalog',async()=>{const r=await api(new Request('http://localhost/api/health'));assert.equal(r.status,200);assert.ok((await r.json()).courses>40)});
+test('identity despite grammar',async()=>assert.match((await call('hi who i am')).answer,/Youssef/));
+test('major',async()=>assert.match((await call('what is my major')).answer,/Computer Science/));
+test('current schedule',async()=>assert.match((await call('what classes am i taking')).answer,/6 courses/));
+test('attendance clarification and follow-up',async()=>{let r=await call("how many absence i'am allowed to on calculus 1");assert.match(r.answer,/How often/);let r2=await call('twice a week',{memory:r.memory});assert.match(r2.answer,/ceiling is 4/);assert.match(r2.source,/Student_Handbook/);});
+test('graduation supersedes attendance',async()=>{let r=await call('how many absences can i have in calculus 1');let next=await call('how many course i still have to graduate',{memory:r.memory});assert.match(next.answer,/remain in your sample plan/);});
+test('scope refusal',async()=>assert.match((await call('give me a pizza recipe')).answer,/outside university life/));
+test('progress reflects completed entry',async()=>{let plan=initialPlan.map((r,i)=>i===0?{...r,status:'Completed'}:r);assert.match((await call('how many courses left',{plan})).answer,/marked 1 of/);});
+test('roommate guidance',async()=>assert.match((await call('how can i find a roommate')).answer,/Private message/));
+test('registration links official calendar',async()=>assert.match((await call('when does registration open')).source,/academic-calendars/));
+test('reject malformed requests',async()=>assert.equal((await api(new Request('http://localhost/api/atlas',{method:'POST',body:'{}'}))).status,400));
+test('invalid memory is ignored',async()=>assert.match((await call('who am i',{memory:{course:999999,frequency:9,list:[-1,10000]}})).answer,/Youssef/));
