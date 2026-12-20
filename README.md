@@ -30,7 +30,7 @@ flowchart TD
   F -->|POST /api/atlas: question, demo profile, plan, frequency, context| W[Worker HTTP API]
   W --> A[Atlas native engine: normalization, retrieval, rules]
   A --> K[Bundled catalogue and skill references]
-  A -->|Optional local routing only| O[Ollama Gemma - local server only]
+  W -->|Optional local routing only| O[Ollama Gemma - local server only]
   W -->|JSON answer, source, context| F
   F -. API unavailable .-> B[Browser Atlas fallback]
 ```
