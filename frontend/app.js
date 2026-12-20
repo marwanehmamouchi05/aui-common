@@ -164,7 +164,7 @@ async function askAtlasServer(q){
     const response=await fetch('/api/atlas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)});
     if(!response.ok)throw Error('API temporarily unavailable');
     const result=await response.json();serverMemory=result.memory;Object.assign(AtlasEngine.mem,serverMemory);
-    document.getElementById('atlas-status').textContent='Atlas · server connected';
+    document.getElementById('atlas-status').textContent=result.engine==='bedrock-routed'?'Atlas · Bedrock assisted':result.engine==='ollama-routed'?'Atlas · local model assisted':'Atlas · server connected';
     return [result.answer,result.source];
   } catch(e) {
     document.getElementById('atlas-status').textContent='Atlas · offline fallback';

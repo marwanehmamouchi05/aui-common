@@ -68,3 +68,12 @@ The packaged subset contains 91 course/roadmap entries and 38 faculty directory 
 - Ziad Mardi — design decisions, user flows and degree-plan / private-message requirements.
 - Zulaikha Humayun — Atlas explanation, testing and future pilot plan.
 The allocations for Adib, Ziad and Zulaikha reflect presentation responsibilities and should be confirmed by the team before submission; no invented code authorship is claimed.
+
+## AWS evaluation deployment (AWS-ready source)
+The existing native portal can also run on **AWS Lambda** (Node.js 22), with the same frontend and backend served at a public Lambda function URL. Bedrock Nova Micro classifies unclear student-life questions, but Atlas answers with the existing university rules and records. There are no public API keys or downloads. Model errors, refusal, or quota exhaustion use the native fallback.
+- Build: `bash aws/build.sh`.
+- Copy `dist/aui-common-lambda.zip` into `aws/`, then run `bash aws/deploy.sh` in AWS CloudShell using an authorized deployment identity. The script creates isolated AUI Common resources in us-east-1 and prints the actual URL and live test responses. It does not change any other project.
+- The Lambda execution role permits only the single quota table, the selected Nova model, and its own logs. DynamoDB conditionally reserves each inference attempt before calling Bedrock, capped at 500 total attempts, with no retries, refunds, or counter reset. The maximum output is 64 tokens. The $10 evaluation allowance is a target: a conservative $0.01-per-attempt reserve budgets $5 for inference and leaves headroom for hosting, logs and requests. This is a strict **inference call limit**, not an AWS billing guarantee; anonymous traffic can incur additional infrastructure costs.
+- Verify `/api/health`, ordinary native queries and `"a secluded nook for concentration"`. `engine: bedrock-routed` demonstrates accepted model routing. Do not claim Bedrock is live until that test passes.
+- An optional AWS budget alert should be set for AUI Common using the Project=AUICommon cost-allocation tag once active. AWS billing alerts can lag. After evaluation, set Lambda reserved concurrency to zero (reversible), which stops public invocations; retain quota and data.
+- The AWS architecture: browser → Lambda HTTP API → native Atlas and bundled catalogue; uncertain questions → DynamoDB reservation → Bedrock classifier → native skill; browser localStorage remains local. The public endpoint does not receive real MyAUI credentials.
