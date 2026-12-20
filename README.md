@@ -11,7 +11,7 @@ cd aui-common
 npm test
 npm start
 ```
-Open http://localhost:8765. You can also run `npm run build` to create the deployable Worker in `dist/server/`.
+Open http://localhost:8765. The AWS deployment steps are described below.
 
 ## Evaluation walkthrough
 1. Open **My space** to view the fictional Youssef profile (Computer Science, intended Business Administration minor).
@@ -30,9 +30,9 @@ flowchart TD
   F -->|POST /api/atlas: question, demo profile, plan, frequency, context| G[API Gateway HTTP API] --> W[Lambda HTTP handler]
   W --> A[Atlas native engine: normalization, retrieval, rules]
   A --> K[Bundled catalogue and skill references]
-  W -->|Unclear question| Q[(DynamoDB atomic quota)]
-  Q -->|Reservation accepted| O[Amazon Bedrock Nova Micro]
-  O -->|Validated skill ID only| A
+  W -->|Reserve attempt for unclear question| Q[(DynamoDB atomic quota)]
+  W -->|After successful reservation| O[Amazon Bedrock Nova Micro]
+  O -->|Proposed skill ID| W
   W -->|JSON answer, source, context| F
   F -. API unavailable .-> B[Browser Atlas fallback]
 ```
@@ -73,8 +73,8 @@ The packaged subset contains 91 course/roadmap entries and 38 faculty directory 
 ## AWS evaluation deployment
 The existing native portal runs on **AWS Lambda** (Node.js 22), with the same frontend and backend served through a public API Gateway HTTP API (1 request/second, burst 5). Bedrock Nova Micro classifies unclear student-life questions, but Atlas answers with the existing university rules and records. There are no public API keys or downloads. Model errors, refusal, or quota exhaustion use the native fallback.
 - Build: `bash aws/build.sh`.
-- Copy `dist/aui-common-lambda.zip` into `aws/`, then run `bash aws/deploy.sh` in AWS CloudShell using an authorized deployment identity. The script creates isolated AUI Common resources in us-east-1 and prints the actual URL and live test responses. It does not change any other project.
-- The Lambda execution role permits only the single quota table, the selected Nova model, and its own logs. DynamoDB conditionally reserves each inference attempt before calling Bedrock, capped at 500 total attempts, with no retries, refunds, or counter reset. The maximum output is 64 tokens. The $10 evaluation allowance is a target: a conservative $0.01-per-attempt reserve budgets $5 for inference and leaves headroom for hosting, logs and requests. This is a strict **inference call limit**, not an AWS billing guarantee; anonymous traffic can incur additional infrastructure costs.
+- Copy `dist/aui-common-lambda.zip` into `aws/`, then run `bash aws/deploy.sh` in AWS CloudShell using an authorized deployment identity. The script creates AUI Common resources in us-east-1 and prints the deployment URL and test responses.
+- The Lambda execution role is restricted to the quota table, the selected Bedrock model and its own logs. DynamoDB enforces a global limit of 500 model attempts, with a maximum model output of 64 tokens per request. Native Atlas remains available after the model limit is reached.
 - Verify `/api/health`, ordinary native queries and `"At AUI how can I obtain a written record proving my enrollment"`. `engine: bedrock-routed` demonstrates accepted model routing. The browser and API returned the expected Registrar answer with Bedrock routing on December 20, 2026. One earlier request fell back to native; the repeat worked.
-- A $10 monthly AWS budget monitor was created for the Project=AUICommon cost-allocation tag with 50%, 80% and 100% alerts to the existing billing contact. Cost reporting can lag and raw Bedrock foundation-model invocations may not carry this tag; the atomic lifetime inference cap protects those calls separately. After evaluation, disable the dedicated API route/stack; retain the quota/data. Do not reset the counter.
+- An AWS budget monitor tracks project costs against a $10 monthly target. The model-call limit controls AI usage; budget alerts are not a guaranteed billing cap.
 - The AWS architecture: browser → API Gateway HTTP API → Lambda → native Atlas and bundled catalogue; uncertain questions → DynamoDB reservation → Bedrock classifier → native skill; browser localStorage remains local. The public endpoint does not receive real MyAUI credentials.
