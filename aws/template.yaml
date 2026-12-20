@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: AUI Common public evaluation portal with bounded Bedrock routing
+Description: AUI Common public throttled evaluation portal with bounded Bedrock routing
 Parameters:
   CodeBucket:
     Type: String
@@ -70,34 +70,52 @@ Resources:
         S3Key: !Ref CodeKey
       MemorySize: 256
       Timeout: 10
-      ReservedConcurrentExecutions: 1
       Environment:
         Variables:
           ATLAS_QUOTA_TABLE: !Ref Quota
       Tags:
         - Key: Project
           Value: AUICommon
-  Url:
-    Type: AWS::Lambda::Url
+  HttpApi:
+    Type: AWS::ApiGatewayV2::Api
     Properties:
-      TargetFunctionArn: !GetAtt Portal.Arn
-      AuthType: NONE
-  PublicUrl:
-    Type: AWS::Lambda::Permission
+      Name: aui-common-evaluation
+      ProtocolType: HTTP
+      Tags:
+        Project: AUICommon
+  GatewayIntegration:
+    Type: AWS::ApiGatewayV2::Integration
     Properties:
-      FunctionName: !Ref Portal
-      Action: lambda:InvokeFunctionUrl
-      Principal: '*'
-      FunctionUrlAuthType: NONE
-  PublicViaUrl:
+      ApiId: !Ref HttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt Portal.Arn
+      PayloadFormatVersion: '2.0'
+  DefaultRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: '$default'
+      Target: !Join ['/', [integrations, !Ref GatewayIntegration]]
+  Stage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref HttpApi
+      StageName: '$default'
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 5
+        ThrottlingRateLimit: 1
+      Tags:
+        Project: AUICommon
+  GatewayInvoke:
     Type: AWS::Lambda::Permission
     Properties:
       FunctionName: !Ref Portal
       Action: lambda:InvokeFunction
-      Principal: '*'
-      InvokedViaFunctionUrl: true
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*
 Outputs:
   DeploymentUrl:
-    Value: !GetAtt Url.FunctionUrl
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/
   QuotaTable:
     Value: !Ref Quota

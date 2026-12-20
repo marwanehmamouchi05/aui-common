@@ -22,5 +22,5 @@ echo "Deployment URL: $URL"
 curl -fsS "${URL}api/health"; echo
 curl -fsS -H 'Content-Type: application/json' -d '{"question":"who i am"}' "${URL}api/atlas"; echo
 # An uncertain question should produce bedrock-routed; check independently, not assumed.
-curl -fsS -H 'Content-Type: application/json' -d '{"question":"a secluded nook for concentration"}' "${URL}api/atlas"; echo
+curl -fsS -H 'Content-Type: application/json' -d '{"question":"At AUI how can I obtain a written record proving my enrollment"}' "${URL}api/atlas"; echo
 aws dynamodb get-item --table-name aui-common-evaluation-quota --key '{"pk":{"S":"evaluation-v1"}}' --consistent-read

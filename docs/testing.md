@@ -15,3 +15,10 @@ Developer checked the public site in Chrome:
 - Roommate listing opened a separate inbox; sending a test message produced a labeled simulated reply.
 - Atlas handled the Calculus I attendance question and the "twice a week" follow-up, returning a ceiling of four absences and showing "server connected" and the handbook link.
 These are developer walkthrough checks, not participant usability measurements.
+
+### AWS evaluation deployment — 20 December 2026
+- CloudFormation stack deployed after switching from reserved Lambda concurrency (account quota rejected it) to an API Gateway HTTP API with rate 1 request/sec and burst 5.
+- Public health endpoint returned HTTP 200, 91 course/roadmap entries and 38 faculty records.
+- Native profile query returned Youssef as expected. Bedrock routed the question “At AUI how can I obtain a written record proving my enrollment” to the documents skill, returning the Registrar guidance and MyAUI link in both the API and browser. An earlier browser request used offline fallback before a subsequent successful retry.
+- 19 local automated tests passed, including the 500-attempt simulated concurrent quota test. DynamoDB contained a reservation after actual AWS model attempts. This is not a production-scale load or usability test.
+- AWS budget monitor created at $10/month for project-tagged costs, with 50/80/100% actual alerts. Cost notification delays and untagged Bedrock usage are possible; Bedrock additionally has the 500-attempt lifetime cap. Public traffic cannot be given an absolute AWS invoice ceiling.
