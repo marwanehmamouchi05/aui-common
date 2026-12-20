@@ -65,11 +65,10 @@ The packaged subset contains 91 course/roadmap entries and 38 faculty directory 
 `npm test` runs 19 functional and quota regression tests. Test scenarios: identity, major, current courses, attendance follow-up, graduation intent shift, scope, progress, housing, registration, invalid requests and context. Earlier user feedback: one student requested a private roommate conversation rather than public replies, leading to the separate inbox. No larger usability study has been completed. See docs/testing.md for actual evaluation evidence and suggested user tasks.
 
 ## Team
-- Marwane Hmamouchi — prototype implementation, Atlas logic and integration, live demonstration.
-- Adib Salhi — problem framing, target users, and presenting student feedback.
-- Ziad Mardi — design decisions, user flows and degree-plan / private-message requirements.
-- Zulaikha Humayun — Atlas explanation, testing and future pilot plan.
-The allocations for Adib, Ziad and Zulaikha reflect presentation responsibilities and should be confirmed by the team before submission; no invented code authorship is claimed.
+- Marwane Hmamouchi — prototype development, Atlas AI integration, frontend and backend integration, AWS deployment and testing.
+- Adib Salhi — problem definition, student needs, usability testing and feedback.
+- Ziad Mardi — interface design suggestions, review of the degree planner and private messaging.
+- Zulaikha Humayun — Atlas usability testing, answer-quality feedback and improvement suggestions.
 
 ## AWS evaluation deployment
 The existing native portal runs on **AWS Lambda** (Node.js 22), with the same frontend and backend served through a public API Gateway HTTP API (1 request/second, burst 5). Bedrock Nova Micro classifies unclear student-life questions, but Atlas answers with the existing university rules and records. There are no public API keys or downloads. Model errors, refusal, or quota exhaustion use the native fallback.
