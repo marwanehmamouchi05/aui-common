@@ -1,6 +1,8 @@
 # AUI Common
 A student portal for Al Akhawayn University (AUI). It brings academic planning, course and professor information, student conversations, roommate discovery and Atlas into one place. It complements MyAUI; it is not an official university system.
 
+**Live deployment:** https://aui-common-student-portal.mauveolive32.chatgpt.site
+
 ## Run the application
 Requires Node.js 22 or later. No npm dependencies or AI key are needed.
 ```bash
